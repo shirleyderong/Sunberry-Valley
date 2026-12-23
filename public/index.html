@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sunberry Valley - WebGL Multiplayer Farming</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Phaser 3 WebGL Mount Container -->
+  <div id="game-container"></div>
+
+  <!-- Strict WebGL Verification Badge (Always Visible for Lab 4 Demo) -->
+  <div id="renderer-badge" class="webgl-badge" title="Active Graphics Context">
+    <span class="badge-dot"></span>
+    <span id="renderer-text">Renderer: Checking WebGL...</span>
+  </div>
+
+  <!-- LOBBY / JOIN OVERLAY -->
+  <div id="lobby-overlay" class="lobby-overlay">
+    <div class="lobby-card wood-panel">
+      <div class="lobby-ribbon">ITD183 LAB 4 • SHARED WEBGL WORLD</div>
+      <h1 class="lobby-title">Sunberry Valley</h1>
+      <p class="lobby-subtitle">Co-op Multiplayer Pixel Farming</p>
+
+      <div class="live-count-banner">
+        <span class="pulse-dot"></span>
+        <span id="lobby-player-count">Connecting to farm server...</span>
+      </div>
+
+      <form id="join-form" autocomplete="off">
+        <div class="form-row preview-row">
+          <div class="avatar-preview-box">
+            <canvas id="avatar-preview" width="64" height="64"></canvas>
+            <span class="preview-caption">Preview</span>
+          </div>
+          <div class="name-input-col">
+            <label for="player-name">Farmer Name</label>
+            <input
+              type="text"
+              id="player-name"
+              maxlength="16"
+              placeholder="Enter your name..."
+              required
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Outfit Color</label>
+          <div id="color-picker" class="color-swatches">
+            <button type="button" class="color-swatch active" data-color="#e05a47" style="--swatch:#e05a47" title="Berry Red"></button>
+            <button type="button" class="color-swatch" data-color="#3b82f6" style="--swatch:#3b82f6" title="Cobalt Blue"></button>
+            <button type="button" class="color-swatch" data-color="#22c55e" style="--swatch:#22c55e" title="Meadow Green"></button>
+            <button type="button" class="color-swatch" data-color="#a855f7" style="--swatch:#a855f7" title="Plum Purple"></button>
+            <button type="button" class="color-swatch" data-color="#f59e0b" style="--swatch:#f59e0b" title="Honey Gold"></button>
+            <button type="button" class="color-swatch" data-color="#ec4899" style="--swatch:#ec4899" title="Blossom Pink"></button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Farmer Hat / Style</label>
+          <div id="avatar-picker" class="avatar-options">
+            <button type="button" class="avatar-btn active" data-avatar="strawhat">Straw Hat</button>
+            <button type="button" class="avatar-btn" data-avatar="bandana">Bandana</button>
+            <button type="button" class="avatar-btn" data-avatar="sunhat">Sun Hat</button>
+            <button type="button" class="avatar-btn" data-avatar="overalls">Classic Hair</button>
+          </div>
+        </div>
+
+        <button type="submit" id="join-btn" class="join-btn">
+          Enter Shared Farm
+        </button>
+      </form>
+
+      <div class="lobby-tips">
+        <span><strong>Move:</strong> WASD / Arrows</span>
+        <span><strong>Tools:</strong> 1–4 or Click</span>
+        <span><strong>Act:</strong> Click Tile or Space</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud-layer" class="hud-layer hidden">
+    <!-- Top-Left Controls Hint & Online Players -->
+    <div class="hud-top-left">
+      <div class="wood-pill online-pill">
+        <span class="pulse-dot"></span>
+        <span id="hud-online-count">1 Farmer Online</span>
+      </div>
+      <div class="controls-mini wood-pill">
+        <span><b>WASD</b> Move</span>
+        <span>•</span>
+        <span><b>Click / Space</b> Use Tool</span>
+        <span>•</span>
+        <span><b>Q</b> Switch Seed</span>
+      </div>
+    </div>
+
+    <!-- Top-Right Stardew Clock, Gold & Harvest Basket -->
+    <div class="hud-top-right wood-panel">
+      <div class="clock-row">
+        <span id="hud-phase-icon" class="phase-icon">☀️</span>
+        <span id="hud-day-time">Day 1 • 06:30 AM</span>
+      </div>
+      <div class="gold-row" id="gold-box">
+        <span class="gold-coin">G</span>
+        <span id="hud-gold">100</span>
+        <span class="gold-sub">Shared Gold</span>
+      </div>
+      <div class="basket-row">
+        <div class="basket-info">
+          <span>Basket: <strong id="hud-basket-count">0</strong> crops</span>
+          <span class="shipped-total">(Shipped: <span id="hud-shipped-count">0</span>)</span>
+        </div>
+        <button type="button" id="sell-bin-btn" class="sell-bin-btn" title="Deposit harvested crops when near the Shipping Bin">
+          Ship Crops
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom-Left Multiplayer Chat & Farm Log -->
+    <div class="chat-panel wood-panel">
+      <div id="chat-messages" class="chat-messages"></div>
+      <form id="chat-form" class="chat-form" autocomplete="off">
+        <input
+          type="text"
+          id="chat-input"
+          maxlength="90"
+          placeholder="Press Enter to chat..."
+        />
+        <button type="submit">Send</button>
+      </form>
+    </div>
+
+    <!-- Bottom-Center Toolbar / Hotbar + Seed Selector + Emotes -->
+    <div class="bottom-bar-wrapper">
+      <!-- Sub-bar: Seed Packet Variety + Quick Multiplayer Emotes -->
+      <div class="sub-toolbar">
+        <div class="seed-selector wood-pill" title="Press Q or click to choose seed type">
+          <span class="sub-label">Seeds (Q):</span>
+          <button type="button" class="seed-chip active" data-seed="parsnip">Parsnip (25G)</button>
+          <button type="button" class="seed-chip" data-seed="strawberry">Strawberry (40G)</button>
+          <button type="button" class="seed-chip" data-seed="starfruit">Starfruit (60G)</button>
+        </div>
+
+        <div class="emote-bar wood-pill" title="Send emote bubble (Keys 5-8)">
+          <button type="button" class="emote-btn" data-emote="wave" title="Wave (5)">👋</button>
+          <button type="button" class="emote-btn" data-emote="heart" title="Heart (6)">❤️</button>
+          <button type="button" class="emote-btn" data-emote="exclaim" title="Exclaim (7)">❗</button>
+          <button type="button" class="emote-btn" data-emote="star" title="Star (8)">⭐</button>
+        </div>
+      </div>
+
+      <!-- Main 1-4 Farming Hotbar -->
+      <div class="hotbar wood-panel" id="hotbar">
+        <button type="button" class="tool-slot active" data-tool="hoe">
+          <span class="slot-key">1</span>
+          <canvas class="tool-icon-canvas" data-icon="hoe" width="32" height="32"></canvas>
+          <span class="slot-name">Hoe</span>
+        </button>
+
+        <button type="button" class="tool-slot" data-tool="seed">
+          <span class="slot-key">2</span>
+          <canvas class="tool-icon-canvas" data-icon="seed" width="32" height="32"></canvas>
+          <span class="slot-name" id="seed-slot-label">Seeds</span>
+        </button>
+
+        <button type="button" class="tool-slot" data-tool="water">
+          <span class="slot-key">3</span>
+          <canvas class="tool-icon-canvas" data-icon="water" width="32" height="32"></canvas>
+          <span class="slot-name">Water</span>
+          <div class="water-meter" title="Watering Can Level (Refill at Pond)">
+            <div id="water-meter-fill" class="water-meter-fill" style="width: 100%"></div>
+          </div>
+        </button>
+
+        <button type="button" class="tool-slot" data-tool="harvest">
+          <span class="slot-key">4</span>
+          <canvas class="tool-icon-canvas" data-icon="harvest" width="32" height="32"></canvas>
+          <span class="slot-name">Scythe</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phaser 3 via CDN (with secondary CDN fallback) -->
+  <script
+    src="https://cdn.jsdelivr.net/npm/phaser@3.87.0/dist/phaser.min.js"
+    onerror="document.write('<script src=\'https://unpkg.com/phaser@3.87.0/dist/phaser.min.js\'><\/script>')"
+  ></script>
+  <!-- Socket.io Client served automatically by Express/Socket.io -->
+  <script src="/socket.io/socket.io.js"></script>
+  <!-- Main WebGL Farming Game Client -->
+  <script src="game.js"></script>
+</body>
+</html>

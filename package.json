@@ -1,0 +1,24 @@
+{
+  "name": "stardew-lab4-multiplayer",
+  "version": "1.0.0",
+  "description": "Multiplayer Stardew Valley-like 2D top-down WebGL farming game built with Phaser 3, Node.js, Express, and Socket.io (ITD183 Lab 4)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [
+    "stardew-valley",
+    "webgl",
+    "webgl2",
+    "phaser3",
+    "socket.io",
+    "multiplayer",
+    "farming-game"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}
